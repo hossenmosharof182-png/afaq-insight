@@ -53,7 +53,7 @@ const CHANNEL = "https://t.me/AfaqInsight";   // যেমন: "https://t.me/you
 // Worker বানানোর পর তার ঠিকানা নিচে বসান, যেমন: "https://afaq.yourname.workers.dev"
 const API = "https://afaqinsight.pages.dev";
 let NEWS = [
-  { tag: "বিশ্ব", title: "চীনের সম্ভাব্য হামলা ঠেকাতে ২ লাখ ড্রোন ও ১৩০০ চালকবিহীন নৌযান কিনছে তাইওয়ান", image: "news1.jpg", body: `‼️চীনের সম্ভাব্য হামলা ঠেকাতে ২ লাখ ড্রোন ও ১৩০০ চালকবিহীন নৌযান কিনছে তাইওয়ান
+  { id: "s1", tag: "বিশ্ব", title: "চীনের সম্ভাব্য হামলা ঠেকাতে ২ লাখ ড্রোন ও ১৩০০ চালকবিহীন নৌযান কিনছে তাইওয়ান", image: "news1.jpg", body: `‼️চীনের সম্ভাব্য হামলা ঠেকাতে ২ লাখ ড্রোন ও ১৩০০ চালকবিহীন নৌযান কিনছে তাইওয়ান
 
 ♦️ চীনের সম্ভাব্য সামরিক আগ্রাসন মোকাবিলায় ২ লাখের বেশি উড়ন্ত ড্রোন এবং ১ হাজার ৩০০টি চালকবিহীন নৌযান সংগ্রহের পরিকল্পনা নিয়েছে তাইওয়ান। ওয়াল স্ট্রিট জার্নালের প্রতিবেদনে এ তথ্য জানানো হয়েছে।
 
@@ -64,7 +64,7 @@ let NEWS = [
 ♦️ এর প্রেক্ষাপট হলো, চীন তাইওয়ানকে নিজেদের ভূখণ্ডের অংশ মনে করে। অন্যদিকে তাইওয়ান সম্ভাব্য চীনা আক্রমণ ঠেকাতে সামরিক প্রস্তুতি জোরদার করছে।
 
 সূত্র: দ্য ওয়াল স্ট্রিট জার্নাল` },
-  { tag: "দেশ", title: "সাতক্ষীরা জেলা জামায়াতের উদ্যোগে সরকারি বালক উচ্চ বিদ্যালয় মাঠে বিশাল মহিলা জনসভা", image: "news2.jpg", body: `সাতক্ষীরা জেলা জামায়াতের উদ্যোগে সরকারি বালক উচ্চ বিদ্যালয় মাঠে বিশাল মহিলা জনসভা।
+  { id: "s2", tag: "দেশ", title: "সাতক্ষীরা জেলা জামায়াতের উদ্যোগে সরকারি বালক উচ্চ বিদ্যালয় মাঠে বিশাল মহিলা জনসভা", image: "news2.jpg", body: `সাতক্ষীরা জেলা জামায়াতের উদ্যোগে সরকারি বালক উচ্চ বিদ্যালয় মাঠে বিশাল মহিলা জনসভা।
 
 একই মাঠে পুরুষ এবং মহিলাদের আলাদা জনসভা অনুষ্ঠিত হয়।` }
 ];
@@ -128,7 +128,7 @@ function link(url) {
 $("search").oninput = render;
 $("back").onclick = function () { show(false); };
 $("share").onclick = function () {
-  link("https://t.me/share/url?url=" + encodeURIComponent(APP) + "&text=" + encodeURIComponent(current.title));
+  link("https://t.me/share/url?url=" + encodeURIComponent(current.id ? APP + "/live?startapp=" + current.id : APP) + "&text=" + encodeURIComponent(current.title));
 };
 if (CHANNEL) {
   $("channel").hidden = false;
@@ -141,12 +141,20 @@ if (tg) {
   const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
   if (user) $("hello").textContent = "স্বাগতম, " + user.first_name + "!";
 }
+// লিংকে নির্দিষ্ট খবর চাওয়া হলে সেটি সরাসরি খুলবে
+const query = new URLSearchParams(location.search);
+let wanted = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || query.get("tgWebAppStartParam") || query.get("n");
+function openWanted() {
+  const n = NEWS.find(function (x) { return x.id === wanted; });
+  if (n) { wanted = null; open(n); }
+}
 render();
+openWanted();
 if (API) {
   const saved = NEWS;
   fetch(API.replace(/\/+$/, "") + "/news")
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (list) { NEWS = list.concat(saved); render(); })
+    .then(function (list) { NEWS = list.concat(saved); render(); openWanted(); })
     .catch(function () {});
 }
 </script>
