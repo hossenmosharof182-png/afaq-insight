@@ -50,7 +50,9 @@
 <script>
 // ===== শুধু এই অংশ বদলাবেন =====
 const CHANNEL = "https://t.me/AfaqInsight";   // যেমন: "https://t.me/yourchannel"
-const NEWS = [
+// Worker বানানোর পর তার ঠিকানা নিচে বসান, যেমন: "https://afaq.yourname.workers.dev"
+const API = "https://afaqinsight.pages.dev";
+let NEWS = [
   { tag: "বিশ্ব", title: "চীনের সম্ভাব্য হামলা ঠেকাতে ২ লাখ ড্রোন ও ১৩০০ চালকবিহীন নৌযান কিনছে তাইওয়ান", image: "news1.jpg", body: `‼️চীনের সম্ভাব্য হামলা ঠেকাতে ২ লাখ ড্রোন ও ১৩০০ চালকবিহীন নৌযান কিনছে তাইওয়ান
 
 ♦️ চীনের সম্ভাব্য সামরিক আগ্রাসন মোকাবিলায় ২ লাখের বেশি উড়ন্ত ড্রোন এবং ১ হাজার ৩০০টি চালকবিহীন নৌযান সংগ্রহের পরিকল্পনা নিয়েছে তাইওয়ান। ওয়াল স্ট্রিট জার্নালের প্রতিবেদনে এ তথ্য জানানো হয়েছে।
@@ -140,6 +142,13 @@ if (tg) {
   if (user) $("hello").textContent = "স্বাগতম, " + user.first_name + "!";
 }
 render();
+if (API) {
+  const saved = NEWS;
+  fetch(API.replace(/\/+$/, "") + "/news")
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (list) { NEWS = list.concat(saved); render(); })
+    .catch(function () {});
+}
 </script>
 </body>
 </html>
