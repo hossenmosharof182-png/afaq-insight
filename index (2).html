@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFAQ INSIGHT</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: sans-serif; background: #071a33; color: #fff; padding: 16px; }
+  header { text-align: center; padding: 14px 0; }
+  h1 { letter-spacing: 2px; font-size: 24px; }
+  header p { color: #9cc4ff; margin-top: 8px; }
+  input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #25477a; background: #0c2243; color: #fff; font-size: 15px; }
+  #tabs { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0; }
+  #tabs button { padding: 8px 16px; border-radius: 20px; background: #10294d; white-space: nowrap; }
+  button { border: 0; color: #fff; font-size: 15px; background: #2f80ff; }
+  #tabs button.on { background: #2f80ff; }
+  .card { background: #10294d; border-left: 4px solid #2f80ff; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .card img, #detail img { width: 100%; border-radius: 8px; margin-bottom: 10px; }
+  .tag { font-size: 12px; color: #7fb2ff; }
+  .card h3, #detail h2 { margin-top: 6px; line-height: 1.5; font-size: 16px; }
+  #detail h2 { font-size: 20px; }
+  #detail p { line-height: 1.8; margin: 14px 0; white-space: pre-line; color: #dbe8ff; }
+  .big { width: 100%; padding: 14px; border-radius: 10px; margin-top: 10px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AFAQ INSIGHT</h1>
+  <p id="hello">স্বাগতম!</p>
+</header>
+
+<section id="home">
+  <input id="search" placeholder="🔍 খবর খুঁজুন">
+  <div id="tabs"></div>
+  <div id="list"></div>
+  <button class="big" id="channel" hidden>📢 আমাদের চ্যানেলে যোগ দিন</button>
+</section>
+
+<section id="detail" hidden>
+  <div id="content"></div>
+  <button class="big" id="share">↗ শেয়ার করুন</button>
+  <button class="big" id="back">← ফিরে যান</button>
+</section>
+
+<script>
+// ===== শুধু এই অংশ বদলাবেন =====
+const CHANNEL = "";   // যেমন: "https://t.me/yourchannel"
+const NEWS = [
+  { tag: "দেশ", title: "এটি প্রথম নমুনা শিরোনাম", body: "এখানে বিস্তারিত খবর লিখবেন।", image: "" },
+  { tag: "বিশ্ব", title: "এটি দ্বিতীয় নমুনা শিরোনাম", body: "এখানে বিস্তারিত খবর লিখবেন।", image: "" }
+];
+// ===== এর নিচে বদলাতে হবে না =====
+
+const APP = "https://t.me/AfaqInsightBot";
+const tg = window.Telegram && window.Telegram.WebApp;
+const $ = function (id) { return document.getElementById(id); };
+let category = "সব";
+let current = null;
+
+function el(name, text, cls) {
+  const e = document.createElement(name);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function picture(n) {
+  const i = el("img");
+  i.src = n.image;
+  i.alt = "";
+  return i;
+}
+function render() {
+  const q = $("search").value.trim().toLowerCase();
+  $("tabs").replaceChildren();
+  ["সব"].concat([...new Set(NEWS.map(function (n) { return n.tag; }))]).forEach(function (c) {
+    const b = el("button", c, c === category ? "on" : "");
+    b.onclick = function () { category = c; render(); };
+    $("tabs").append(b);
+  });
+  const found = NEWS.filter(function (n) {
+    return (category === "সব" || n.tag === category) && (n.title + n.body).toLowerCase().includes(q);
+  });
+  $("list").replaceChildren();
+  found.forEach(function (n) {
+    const card = el("div", "", "card");
+    if (n.image) card.append(picture(n));
+    card.append(el("span", n.tag, "tag"), el("h3", n.title));
+    card.onclick = function () { open(n); };
+    $("list").append(card);
+  });
+  if (!found.length) $("list").append(el("p", "কোনো খবর পাওয়া যায়নি"));
+}
+function show(isDetail) {
+  $("home").hidden = isDetail;
+  $("detail").hidden = !isDetail;
+  if (tg && tg.BackButton) { isDetail ? tg.BackButton.show() : tg.BackButton.hide(); }
+  window.scrollTo(0, 0);
+}
+function open(n) {
+  current = n;
+  $("content").replaceChildren();
+  if (n.image) $("content").append(picture(n));
+  $("content").append(el("span", n.tag, "tag"), el("h2", n.title), el("p", n.body));
+  show(true);
+}
+function link(url) {
+  if (tg && tg.initData) tg.openTelegramLink(url); else window.open(url);
+}
+$("search").oninput = render;
+$("back").onclick = function () { show(false); };
+$("share").onclick = function () {
+  link("https://t.me/share/url?url=" + encodeURIComponent(APP) + "&text=" + encodeURIComponent(current.title));
+};
+if (CHANNEL) {
+  $("channel").hidden = false;
+  $("channel").onclick = function () { link(CHANNEL); };
+}
+if (tg) {
+  tg.ready();
+  tg.expand();
+  if (tg.BackButton) tg.BackButton.onClick(function () { show(false); });
+  const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  if (user) $("hello").textContent = "স্বাগতম, " + user.first_name + "!";
+}
+render();
+</script>
+</body>
+</html>
